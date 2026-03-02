@@ -26,11 +26,11 @@
     dest: ../k3s_config.yaml
     flat: yes
 
-- name: Remplacement de 127.0.0.1 par l'IP du serveur K8s dans k3s_config.yaml
+- name: Remplacement de localhost par l'IP du serveur K8s dans k3s_config.yaml
   replace:
     path: ../k3s_config.yaml
-    regexp: '127\.0\.0\.1'
-    replace: '{{ ansible_host }}'
+    regexp: 'https://127.0.0.1:6443'
+    replace: 'https://{{ inventory_hostname }}:6443'
   delegate_to: localhost
   become: no
 

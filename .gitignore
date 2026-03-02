@@ -1,5 +1,8 @@
 terraform/.terraform.lock.hcl
 terraform/.terraform/*
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
 .vagrant
 Vagrantfile
 ansible/hosts.ini
+k3s_config.yaml
