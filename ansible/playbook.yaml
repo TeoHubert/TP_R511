@@ -1,0 +1,113 @@
+---
+# VM-WEB
+- name: Configuration du Serveur Web via Caddy
+  hosts: web
+  become: yes
+  tasks:
+    - name: Installation des dépendances système
+      apt:
+        name: ["debian-keyring", "debian-archive-keyring", "apt-transport-https", "curl"]
+        state: present
+        update_cache: yes
+
+    - name: Ajout de la clé GPG officielle de Caddy
+      apt_key:
+        url: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
+        state: present
+
+    - name: Ajout du dépôt officiel Caddy
+      apt_repository:
+        repo: "deb https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main"
+        state: present
+        filename: caddy-stable
+
+    - name: Installation du serveur web Caddy
+      apt:
+        name: caddy
+        state: present
+        update_cache: yes
+
+    - name: Déploiement de la page HTML institutionnelle
+      copy:
+        dest: /usr/share/caddy/index.html
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head><title>TP R511 - IUT St-Malo</title></head>
+          <body style="font-family: sans-serif; text-align: center; padding: 50px;">
+              <h1 style="color: #004085;">Bienvenu sur le TP R511</h1>
+              <p>Cette page a été déployée automatiquement par <strong>Ansible</strong>.</p>
+              <p>Serveur : vm-web (services Caddy)</p>
+          </body>
+          </html>
+
+    - name: Démarrage et activation du service Caddy
+      service:
+        name: caddy
+        state: started
+        enabled: yes
+
+# VM-APP => FastAPi
+- name: Configuration du Serveur API avec FastAPI
+  hosts: app
+  become: yes
+  tasks:
+    - name: Installation de Python et pip
+      apt:
+        name: ["python3", "python3-pip", "python3-venv"]
+        state: present
+        update_cache: yes
+
+    - name: Installation des librairies Python (FastAPI + Uvicorn)
+      pip:
+        name: ["fastapi", "uvicorn"]
+        break_system_packages: yes
+
+    - name: Création d'un dossier de l'application
+      file:
+        path: /opt/myapp
+        state: directory
+        owner: vagrant
+        group: vagrant
+        mode: '0755'
+
+    - name: Déploiement d'un code main.py
+      copy:
+        dest: /opt/myapp/main.py
+        owner: vagrant
+        content: |
+          from fastapi import FastAPI
+          app = FastAPI()
+
+          @app.get("/")
+          def read_root():
+              return {"TP": "R511", "Status": "Success", "Build-by-Tool": "Ansible"}
+
+          @app.get("/health")
+          def health_check():
+              return {"status": "ok"}
+
+    - name: Création du fichier de service Systemd pour démarrage automatiquement
+      copy:
+        dest: /etc/systemd/system/fastapi.service
+        content: |
+          [Unit]
+          Description=FastAPI Application Service
+          After=network.target
+
+          [Service]
+          User=vagrant
+          Group=vagrant
+          WorkingDirectory=/opt/myapp
+          ExecStart=/usr/local/bin/uvicorn main:app --host 0.0.0.0 --port 8000
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Rechargement de daemon, activation et démarrage de l'API
+      systemd:
+        name: fastapi
+        state: restarted
+        enabled: yes
+        daemon_reload: yes

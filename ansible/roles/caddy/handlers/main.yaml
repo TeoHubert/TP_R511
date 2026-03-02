@@ -1,0 +1,6 @@
+---
+- name: Redémarrer Caddy
+  service:
+    name: caddy
+    state: restarted
+    enabled: yes

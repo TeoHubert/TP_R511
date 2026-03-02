@@ -1,0 +1,7 @@
+---
+- name: Redémarrer FastAPI
+  systemd:
+    name: fastapi
+    state: restarted
+    enabled: yes
+    daemon_reload: yes

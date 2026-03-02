@@ -1,0 +1,5 @@
+from fastapi import FastAPI
+app = FastAPI()
+@app.get("/")
+def read_root():
+    return {"Message": "Déployé par le role fastapi de Ansible !", "Serveur": "{{ ansible_hostname }}"}

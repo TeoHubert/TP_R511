@@ -1,0 +1,28 @@
+---
+- name: Installation Python et Pip
+  apt:
+    name: ["python3", "python3-pip", "python3-venv"]
+    state: present
+
+- name: Installation Librairies
+  pip:
+    name: ["fastapi", "uvicorn"]
+    break_system_packages: yes
+
+- name: Création dossier app
+  file:
+    path: /opt/myapp
+    state: directory
+    owner: vagrant
+    mode: '0755'
+
+- name: Déploiement Service Systemd
+  template:
+    src: fastapi.service.j2
+    dest: /etc/systemd/system/fastapi.service
+
+- name: Déploiement Code Python
+  template:
+    src: main.py.j2
+    dest: /opt/myapp/main.py
+  notify: Redémarrer FastAPI

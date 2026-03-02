@@ -1,0 +1,43 @@
+---
+- name: Installation des pré-requis (curl)
+  apt:
+    name: curl
+    state: present
+    update_cache: yes
+
+- name: Installation de K3s
+  shell: curl -sfL https://get.k3s.io | sh -s - --tls-san {{ ansible_host }}
+  args:
+    creates: /usr/local/bin/k3s
+
+- name: Attente que le fichier de configuration soit créé
+  wait_for:
+    path: /etc/rancher/k3s/k3s.yaml
+    timeout: 300
+
+- name: Modification des droits du fichier de kubeconfig
+  file:
+    path: /etc/rancher/k3s/k3s.yaml
+    mode: '0644'
+
+- name: Récupération du fichier de kubeconfig vers le PC hôte
+  fetch:
+    src: /etc/rancher/k3s/k3s.yaml
+    dest: ../k3s_config.yaml
+    flat: yes
+
+- name: Remplacement de 127.0.0.1 par l'IP du serveur K8s dans k3s_config.yaml
+  replace:
+    path: ../k3s_config.yaml
+    regexp: '127\.0\.0\.1'
+    replace: '{{ ansible_host }}'
+  delegate_to: localhost
+  become: no
+
+- name: Configuration de la variable d'environnement KUBECONFIG
+  lineinfile:
+    path: ~/.bashrc
+    line: 'export KUBECONFIG={{ playbook_dir }}/../k3s_config.yaml'
+    create: yes
+  delegate_to: localhost
+  become: no

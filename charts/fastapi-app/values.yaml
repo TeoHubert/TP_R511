@@ -1,0 +1,11 @@
+replicaCount: 2
+
+image:
+  repository: traefik/whoami
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: NodePort
+  port: 80
+  nodePort: 30000

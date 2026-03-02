@@ -1,0 +1,29 @@
+---
+- name: Installation des dépendances
+  apt:
+    name: ["debian-keyring", "debian-archive-keyring", "apt-transport-https", "curl"]
+    state: present
+    update_cache: yes
+
+- name: Ajout clé GPG Caddy
+  apt_key:
+    url: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
+    state: present
+
+- name: Ajout dépôt Caddy
+  apt_repository:
+    repo: "deb https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main"
+    state: present
+    filename: caddy-stable
+
+- name: Installation Caddy
+  apt:
+    name: caddy
+    state: present
+    update_cache: yes
+
+- name: Déploiement page HTML via Template
+  template:
+    src: index.html.j2
+    dest: /usr/share/caddy/index.html
+  notify: Redémarrer Caddy
